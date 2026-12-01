@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# generated (trained models and the Nifty 500 list ARE committed so deployment works)
+backend/data/predictions.db*
+backend/data/upstox_cache/
+backend/data/upstox_nse_eq.json
+backend/data/retrain.log
+
+# Node
+frontend/node_modules/
+frontend/dist/
+*.log
+.DS_Store
+.env
+
+# not part of the project
+.vscode/
+Claude outputs/

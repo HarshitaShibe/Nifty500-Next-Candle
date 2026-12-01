@@ -1,0 +1,14 @@
+# Render blueprint for the backend (https://render.com -> New -> Blueprint -> pick this repo)
+services:
+  - type: web
+    name: nifty500-predictor-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.0"
+      - key: CORS_ORIGINS
+        # replace with your Vercel URL after the frontend is deployed
+        value: https://your-app.vercel.app
