@@ -88,6 +88,31 @@ RETRAIN_AT = os.getenv("RETRAIN_AT", "16:15")  # IST, weekdays, after market clo
 THRESHOLD_GRID = [0.51, 0.52, 0.53, 0.54, 0.55, 0.56, 0.57, 0.58, 0.6, 0.62, 0.65]
 MIN_SIGNAL_COVERAGE = 0.05  # a threshold must still produce calls on >= 5% of candles
 
+# ---- "when to buy": moving-average crossovers --------------------------------
+# A crossover counts as fresh if it happened within this many candles
+SHORT_CROSS_FRESH = int(os.getenv("SHORT_CROSS_FRESH", "3"))   # SMA 5 / SMA 20
+LONG_CROSS_FRESH = int(os.getenv("LONG_CROSS_FRESH", "10"))    # SMA 50 / SMA 200
+# Volume confirmation: crossover candle volume >= this x the previous 20-candle average
+VOLUME_CONFIRM = float(os.getenv("VOLUME_CONFIRM", "1.5"))
+
+# ---- "what to buy": fundamental checks --------------------------------------------
+FUNDAMENTALS_FILE = DATA_DIR / "fundamentals.json"
+FUNDAMENTALS_MAX_AGE_DAYS = 7      # results change quarterly; refresh weekly
+FUNDAMENTALS_AUTO = os.getenv("FUNDAMENTALS_AUTO", "1") == "1"  # fetch in the background on startup
+FUND_RULES = {
+    "roe_min": float(os.getenv("FUND_ROE_MIN", "15")),            # %
+    "roce_min": float(os.getenv("FUND_ROCE_MIN", "15")),          # %
+    "op_margin_min": float(os.getenv("FUND_OPM_MIN", "10")),      # % every year
+    "revenue_cagr_min": float(os.getenv("FUND_REV_CAGR_MIN", "10")),  # %
+    "eps_cagr_min": float(os.getenv("FUND_EPS_CAGR_MIN", "10")),  # %
+    "de_max": float(os.getenv("FUND_DE_MAX", "1.0")),             # x
+    "icr_min": float(os.getenv("FUND_ICR_MIN", "3")),             # x
+    "pe_max": float(os.getenv("FUND_PE_MAX", "40")),
+    "peg_max": float(os.getenv("FUND_PEG_MAX", "1.5")),
+    "promoter_min": float(os.getenv("FUND_PROMOTER_MIN", "50")),  # %
+    "institutions_min": float(os.getenv("FUND_INST_MIN", "10")),  # %
+}
+
 # ---- validation ---------------------------------------------------------------
 # Walk-forward test: the timeline is cut into WALK_FORWARD_FOLDS + 1 equal slices; each
 # slice after the first is predicted by a model trained only on the slices before it.

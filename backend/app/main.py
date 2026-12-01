@@ -15,7 +15,11 @@ from datetime import datetime
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from .config import AUTO_RETRAIN, BASE_DIR, BUY_THRESHOLD, DATA_DIR, INTERVALS, IST, RETRAIN_AT, SELL_THRESHOLD
+from .config import (
+    AUTO_RETRAIN, BASE_DIR, BUY_THRESHOLD, DATA_DIR, FUNDAMENTALS_AUTO, INTERVALS, IST, RETRAIN_AT, SELL_THRESHOLD,
+    SHORT_CROSS_FRESH, LONG_CROSS_FRESH, VOLUME_CONFIRM,
+)
+from .fundamentals import FundamentalsStore
 from .data import market_status
 from .predictor import Predictor
 
@@ -28,6 +32,7 @@ app.add_middleware(
 )
 
 _predictor: Predictor | None = None
+_fundamentals: FundamentalsStore | None = None
 
 
 def predictor() -> Predictor:
@@ -35,6 +40,13 @@ def predictor() -> Predictor:
     if _predictor is None:
         _predictor = Predictor(universe=os.getenv("UNIVERSE", "nifty500"))
     return _predictor
+
+
+def fundamentals() -> FundamentalsStore:
+    global _fundamentals
+    if _fundamentals is None:
+        _fundamentals = FundamentalsStore(predictor().universe)
+    return _fundamentals
 
 
 def set_predictor(p: Predictor) -> None:
@@ -53,6 +65,8 @@ def _start_scheduler() -> None:
     threading.Thread(target=lambda: predictor().run_forever(order), daemon=True).start()
     if AUTO_RETRAIN:
         threading.Thread(target=_retrain_loop, daemon=True).start()
+    if FUNDAMENTALS_AUTO:
+        threading.Thread(target=lambda: fundamentals().refresh(), daemon=True).start()
 
 
 RETRAIN_STATUS: dict = {"enabled": AUTO_RETRAIN, "at": RETRAIN_AT, "last_run": None, "ok": None, "running": False}
@@ -130,6 +144,7 @@ def config():
         "refresh_seconds": {k: v.refresh_seconds for k, v in INTERVALS.items()},
         "buy_threshold": BUY_THRESHOLD,
         "sell_threshold": SELL_THRESHOLD,
+        "screener": {"short_fresh": SHORT_CROSS_FRESH, "long_fresh": LONG_CROSS_FRESH, "volume_confirm": VOLUME_CONFIRM},
     }
 
 
@@ -162,6 +177,21 @@ def backtest(interval: str = Query("15m")):
     if bt is None:
         raise HTTPException(404, f"No model for {interval}")
     return json_safe(bt)
+
+
+@app.get("/api/fundamentals")
+def fundamentals_list():
+    """'What to buy': every stock's fundamental checks and score (fills in while fetching)."""
+    f = fundamentals()
+    return json_safe({**f.summary(), "rows": f.rows()})
+
+
+@app.get("/api/fundamentals/{symbol}")
+def fundamentals_one(symbol: str):
+    d = fundamentals().detail(symbol.upper())
+    if d is None:
+        raise HTTPException(404, f"No fundamentals for {symbol} yet")
+    return json_safe(d)
 
 
 @app.get("/api/stock/{symbol}")

@@ -7,6 +7,8 @@ import ScannerTable from "./components/ScannerTable";
 import StockPanel from "./components/StockPanel";
 import TopPicks from "./components/TopPicks";
 import PerformanceView from "./components/PerformanceView";
+import WhenToBuy from "./components/WhenToBuy";
+import WhatToBuy from "./components/WhatToBuy";
 
 const POLL_MS = 15_000;
 const ALERT_CONFIDENCE = 0.3; // P(up) >= 65% or <= 35%
@@ -118,6 +120,10 @@ export default function App() {
               onToggleWatch={toggleWatch}
             />
           </>
+        ) : view === "when" ? (
+          <WhenToBuy snap={snap} interval={interval} onSelect={setSelected} />
+        ) : view === "what" ? (
+          <WhatToBuy onSelect={setSelected} />
         ) : (
           <PerformanceView interval={interval} />
         )}

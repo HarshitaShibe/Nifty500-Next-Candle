@@ -17,6 +17,7 @@ from .config import (
 from .data import CachedFetcher, drop_incomplete_bar, market_status, next_bar_window
 from .features import apply_cross_section, build_features, cross_section
 from .livelog import PredictionLog
+from .technicals import trend_signals
 from .model import TrainedModel, load_model
 from .universe import from_yahoo, load_universe, to_yahoo
 
@@ -168,6 +169,13 @@ class Predictor:
             prob, er = model.predict(X)
             for i, sym in enumerate(syms):
                 rows.append(self._row(sym, closed[sym], prob[i : i + 1], er[i : i + 1], interval, thresholds(model)))
+        # "when to buy": moving-average crossovers confirmed by volume
+        for row in rows:
+            try:
+                row["tech"] = trend_signals(closed[row["symbol"]])
+            except Exception as exc:  # noqa: BLE001
+                print(f"[technicals] {row['symbol']}: {exc}")
+                row["tech"] = None
         rows.sort(key=lambda r: r["confidence"] or 0, reverse=True)
         try:  # live track record: score earlier calls, then store this round's calls
             self.log.resolve(interval, closed)
@@ -200,7 +208,10 @@ class Predictor:
         try:
             snap = self.compute_scan(interval)
         except Exception as exc:  # noqa: BLE001
-            snap = {"interval": interval, "status": "error", "error": str(exc), "rows": []}
+            snap = {
+                "interval": interval, "status": "error", "error": str(exc), "rows": [],
+                "failed_at": datetime.now(IST).isoformat(timespec="seconds"),
+            }
         with self._lock:
             self._snapshots[interval] = snap
             self._refreshing.discard(interval)
@@ -217,6 +228,10 @@ class Predictor:
     def _is_stale(self, interval: str) -> bool:
         """Caller must hold self._lock."""
         snap = self._snapshots.get(interval)
+        if snap is not None and snap.get("status") == "error" and snap.get("failed_at"):
+            # back off for 2 minutes after a failure so a rate-limited provider can recover
+            age = (datetime.now(IST) - datetime.fromisoformat(snap["failed_at"])).total_seconds()
+            return age > 120
         if snap is None or snap.get("status") == "error" or not snap.get("updated_at"):
             return True
         age = (datetime.now(IST) - datetime.fromisoformat(snap["updated_at"])).total_seconds()

@@ -1,4 +1,4 @@
-import type { BacktestResult, Interval, LiveStats, ScanSnapshot, StockDetail } from "./types";
+import type { BacktestResult, FundamentalsResponse, Interval, LiveStats, ScanSnapshot, StockDetail } from "./types";
 
 const BASE = import.meta.env.VITE_API_BASE ?? "";
 
@@ -16,6 +16,7 @@ export const api = {
   stock: (symbol: string) => get<StockDetail>(`/api/stock/${encodeURIComponent(symbol)}?history=30`),
   live: (interval: Interval) => get<LiveStats>(`/api/live?interval=${interval}`),
   backtest: (interval: Interval) => get<BacktestResult>(`/api/backtest?interval=${interval}`),
+  fundamentals: () => get<FundamentalsResponse>("/api/fundamentals"),
 };
 
 /** localStorage that never throws (private mode, disabled storage, etc.) */

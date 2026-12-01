@@ -107,6 +107,60 @@ export interface ScanRow {
   last_bar: string;
   target_bar_start: string;
   target_bar_end: string;
+  tech?: TechSignals | null;
+}
+
+export interface Cross {
+  direction: "up" | "down";
+  bars_ago: number;
+  at: string;
+  volume_ratio: number | null;
+  confirmed: boolean;
+}
+
+export interface TrendPair {
+  trend: "up" | "down" | null;
+  sma_fast: number | null;
+  sma_slow: number | null;
+  cross: Cross | null;
+}
+
+export interface TechSignals {
+  short: TrendPair;
+  long: TrendPair;
+  volume_ratio: number | null;
+  golden_cross: boolean;
+  death_cross: boolean;
+  setup: "buy" | "sell" | "counter" | "unconfirmed" | null;
+}
+
+export interface FundCheck {
+  value: number | string | null;
+  pass: boolean | null;
+  rule: string;
+}
+
+export interface FundRow {
+  symbol: string;
+  name: string;
+  industry: string;
+  market_cap_cr: number | null;
+  years: number | null;
+  fetched_at: string;
+  checks: Record<string, FundCheck>;
+  passed: number;
+  judged: number;
+  score: number | null;
+  grade: "A" | "B" | "C" | "D" | null;
+  groups: Record<string, { passed: number; judged: number }>;
+}
+
+export interface FundamentalsResponse {
+  status: { running: boolean; done: number; total: number; errors: number; started_at: string | null };
+  rules: Record<string, number>;
+  checks: { key: string; group: string; label: string }[];
+  groups: Record<string, string>;
+  rows: FundRow[];
 }
 
 export interface ScanSnapshot {

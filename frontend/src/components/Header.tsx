@@ -4,7 +4,14 @@ import type { Interval } from "../types";
 import { Bell, Mark, Moon, Sun } from "./icons";
 
 type Theme = "dark" | "light";
-export type View = "forecast" | "record";
+export type View = "forecast" | "when" | "what" | "record";
+
+const VIEWS: { id: View; label: string }[] = [
+  { id: "forecast", label: "Forecast" },
+  { id: "when", label: "When to buy" },
+  { id: "what", label: "What to buy" },
+  { id: "record", label: "Track record" },
+];
 
 export const HORIZONS: { id: Interval; label: string; hint: string }[] = [
   { id: "5m", label: "5 min", hint: "75 a session" },
@@ -112,12 +119,11 @@ export default function Header({ interval, onInterval, view, onView, alerts, onT
             </span>
           </a>
           <nav className="views" aria-label="Sections">
-            <button className="view-tab" aria-current={view === "forecast" ? "page" : undefined} onClick={() => onView("forecast")}>
-              Forecast
-            </button>
-            <button className="view-tab" aria-current={view === "record" ? "page" : undefined} onClick={() => onView("record")}>
-              Track record
-            </button>
+            {VIEWS.map((v) => (
+              <button key={v.id} className="view-tab" aria-current={view === v.id ? "page" : undefined} onClick={() => onView(v.id)}>
+                {v.label}
+              </button>
+            ))}
           </nav>
           <div className="mast-tools">
             <button className="tool-btn" aria-pressed={alerts} onClick={onToggleAlerts} title="Browser notifications for strong calls and watchlist signals">

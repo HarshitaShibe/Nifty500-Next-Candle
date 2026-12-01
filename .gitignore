@@ -10,6 +10,8 @@ backend/data/predictions.db*
 backend/data/upstox_cache/
 backend/data/upstox_nse_eq.json
 backend/data/retrain.log
+backend/data/fundamentals.json
+backend/data/fundamentals.tmp
 
 # Node
 frontend/node_modules/

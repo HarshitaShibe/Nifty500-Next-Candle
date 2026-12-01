@@ -9,6 +9,9 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.13.0"
+      # training needs a few GB of memory; retrain on your laptop and push the models instead
+      - key: AUTO_RETRAIN
+        value: "0"
       - key: CORS_ORIGINS
         # replace with your Vercel URL after the frontend is deployed
         value: https://your-app.vercel.app
